@@ -1,0 +1,6 @@
+[submodule "agent-lightning"]
+	path = agent-lightning
+	url = https://github.com/iamseungpil/agent-lightning.git
+[submodule "youtu-agent"]
+	path = youtu-agent
+	url = https://github.com/iamseungpil/youtu-agent.git

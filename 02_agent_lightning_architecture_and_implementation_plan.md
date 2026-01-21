@@ -178,7 +178,49 @@ if len(trace_list_valid) <= 1:
 trace_list = trace_list_valid
 ```
 
-### 4.2 수정할 파일
+### 4.2 🔴 문서 vs 실제 구현 차이점
+
+#### 문서 (03_notion_full_content.md)에서 설명한 내용
+
+| 문제 유형 | 문서 설명 |
+|----------|----------|
+| **Void Turn** | "에이전트가 tool을 호출하지 않고 trajectory가 갑자기 끝나는 경우" |
+| **Unexpected Tool Call Turn** | "tool call 후 계속 텍스트를 생성 (hallucinated tool response, repetitive bad tokens)" |
+
+#### 실제 구현 (contrib/youtu-agent-lightning 브랜치)
+
+```python
+if len(tool_calls):  # tool call이 있는 경우만 검증
+    # ... ending token 검증 ...
+    if not is_valid:
+        continue  # 필터링
+else:
+    trace_list_valid.append(trace_list_item)  # tool call 없으면 그대로 valid ⚠️
+```
+
+#### 차이점 요약
+
+| 항목 | 문서 설명 | 실제 구현 | 비고 |
+|------|----------|----------|------|
+| **Void Turn 필터링** | ✅ 언급됨 | ❌ **미구현** | `else:` 블록에서 그냥 valid 처리 |
+| **Unexpected Tool Call 필터링** | ✅ 언급됨 | ✅ 구현됨 | ending token 검증 |
+| **Trajectory 제거** | ✅ 언급됨 | ✅ 구현됨 | `len(trace_list_valid) <= 1` |
+
+#### 분석
+
+**Void Turn이 구현되지 않은 이유 (추측):**
+
+1. **정의의 모호성**: "tool call 없이 갑자기 끝나는" 것을 어떻게 판별할지 명확하지 않음
+2. **정상 동작과의 구분**: 마지막 턴에서 tool call 없이 최종 답변만 하는 것은 정상적인 동작
+3. **구현 복잡도**: trajectory의 "갑자기 끝남"을 판단하려면 추가 로직 필요
+
+**인터뷰 과제 시사점:**
+
+- 문서에서는 Void Turn도 필터링한다고 했지만, 실제 구현은 Unexpected Tool Call만 처리
+- 과제에서 Void Turn 필터링까지 구현할지는 선택 사항
+- 최소한 **Unexpected Tool Call 필터링 + config 파라미터**는 필수
+
+### 4.3 수정할 파일
 
 | 파일 | 수정 내용 | 필수 여부 |
 |------|----------|----------|
@@ -186,7 +228,7 @@ trace_list = trace_list_valid
 | `agentlightning/verl/config.yaml` | 필터링 ON/OFF 설정 파라미터 | ✅ 필수 |
 | `examples/calc_x/train_calc_agent.py` | CLI 옵션 추가 | ✅ 필수 |
 
-### 4.3 구현 로직
+### 4.4 구현 로직
 
 #### daemon.py 수정
 
